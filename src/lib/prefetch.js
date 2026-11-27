@@ -1,5 +1,6 @@
-// Warms the route's JS chunk and hero image on hover/touch, before the click
-// lands — turns the click -> chunk -> image waterfall into work done ahead of time.
+// Warms a route's JS chunk and hero image on hover/focus/touch, before the
+// click lands — by the time the transition curtain has covered the screen,
+// the next page is usually already in memory.
 const routeLoaders = {
   '/Fund': () => import('@/pages/Fund'),
   '/Strategy': () => import('@/pages/Strategy'),
@@ -8,6 +9,8 @@ const routeLoaders = {
   '/MarketInsights': () => import('@/pages/MarketInsights'),
   '/ForInvestors': () => import('@/pages/ForInvestors'),
   '/Contact': () => import('@/pages/Contact'),
+  '/PrivacyPolicy': () => import('@/pages/PrivacyPolicy'),
+  '/TermsOfUse': () => import('@/pages/TermsOfUse'),
 };
 
 const heroImages = {
@@ -23,9 +26,23 @@ const heroImages = {
 const prefetched = new Set();
 
 export function prefetchRoute(path) {
-  if (prefetched.has(path)) return;
+  if (!path || prefetched.has(path)) return;
   prefetched.add(path);
   routeLoaders[path]?.();
   const src = heroImages[path];
-  if (src) new Image().src = src;
+  if (src) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
+}
+
+/**
+ * After first paint, quietly warm every route's code (not its photography —
+ * decoded images cost memory on modest machines) so navigation is instant.
+ */
+export function prefetchAllWhenIdle() {
+  const run = () => Object.keys(routeLoaders).forEach((p) => routeLoaders[p]());
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 });
+  else setTimeout(run, 2500);
 }

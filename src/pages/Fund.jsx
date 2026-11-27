@@ -1,124 +1,150 @@
 import React from 'react';
-import FadeInSection from '@/components/shared/FadeInSection';
-import TiltCard from '@/components/shared/TiltCard';
-import Shape3D from '@/components/shared/Shape3D';
+import PageHero from '@/components/shared/PageHero';
 import Cta from '@/components/shared/Cta';
+import SimplexMark from '@/components/brand/SimplexMark';
+
+const terms = [
+  { label: 'Investment Focus', value: 'Series C/D' },
+  { label: 'Fund Term', value: '10 Years' },
+  { label: 'Average Hold', value: '3–5 Years' },
+  { label: 'Target Fund Size', value: '$300M' },
+];
+
+const structure = [
+  {
+    title: 'Limited Partners',
+    description: 'Institutional investors, family offices, and strategic partners globally.',
+  },
+  {
+    title: 'Simplex Capital Major International Fund',
+    description: 'Cayman Islands-domiciled Limited Partnership providing institutional governance and transparency.',
+    emphasis: true,
+  },
+  {
+    title: 'Portfolio Companies',
+    description: 'High-growth technology companies across Series C/D stage with clear IPO pathways.',
+  },
+];
+
+const reasons = [
+  'Our fund combines institutional-grade governance with operational expertise spanning 25+ years in PE/VC across global markets.',
+  'We leverage proprietary deal flow and sector expertise to identify and support tomorrow’s technology leaders before they reach IPO scale.',
+  'Active board participation, strategic support, and access to our extensive network accelerate portfolio company growth and exits.',
+];
 
 export default function Fund() {
-  const stats = [
-    { label: 'Investment Focus', value: 'Series C/D' },
-    { label: 'Fund Term', value: '10 Years' },
-    { label: 'Average Hold', value: '3–5 Years' },
-    { label: 'Target Fund Size', value: '$300M' },
-  ];
-
-  const structure = [
-    {
-      title: 'Limited Partners',
-      description: 'Institutional investors, family offices, and strategic partners globally.',
-    },
-    {
-      title: 'Simplex Capital Major International Fund',
-      description: 'Cayman Islands-domiciled Limited Partnership providing institutional governance and transparency.',
-      emphasis: true,
-    },
-    {
-      title: 'Portfolio Companies',
-      description: 'High-growth technology companies across Series C/D stage with clear IPO pathways.',
-    },
-  ];
-
   return (
-    <div>
-      {/* Hero */}
-      <section className="relative overflow-hidden min-h-hero-lg flex items-end">
-        <div className="grain absolute inset-0 z-0">
-          <img src="/images/fund.webp" alt="Global Vision" className="w-full h-full object-cover animate-hero-zoom" fetchpriority="high" decoding="async" />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/65 to-ink-950/20" />
-        </div>
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 pt-28 sm:pt-40">
-          <div className="max-w-3xl">
-            <h1 className="animate-fade-in-up-delay-1 font-display text-4xl sm:text-5xl lg:text-6xl font-medium text-paper leading-[1.08] mb-6">
-              Simplex Capital <span className="text-tiffany italic">Major International Fund</span>
-            </h1>
-            <p className="animate-fade-in-up-delay-2 text-lg sm:text-xl text-paper/60 leading-relaxed max-w-2xl">
-              A premier institutional-grade vehicle for strategic technology investments targeting high-growth companies positioned for global IPO success.
-            </p>
-          </div>
-        </div>
-      </section>
+    <>
+      <PageHero
+        title="Simplex Capital Major International Fund"
+        description="A premier institutional-grade vehicle for strategic technology investments targeting high-growth companies positioned for global IPO success."
+        image="/images/fund.webp"
+        imageAlt="Global Vision"
+      />
 
-      {/* Stats Ticker */}
-      <section className="bg-paper border-b border-ink-900/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-ink-900/10">
-            {stats.map((stat, i) => (
-              <FadeInSection key={stat.label} delay={i * 80}>
-                <div className="group card-hover py-10 px-4 sm:px-6">
-                  <div className="font-mono text-[11px] text-ink-500 uppercase tracking-[0.16em] mb-3">{stat.label}</div>
-                  <div className="font-display text-2xl sm:text-3xl text-ink-900 transition-[color,transform] duration-500 ease-out group-hover:text-tiffany-700 group-hover:-translate-y-0.5">{stat.value}</div>
-                </div>
-              </FadeInSection>
+      {/* ── Terms ────────────────────────────────────────────────────── */}
+      <section aria-label="Fund terms" className="bg-paper">
+        <div className="container-x">
+          <dl className="grid grid-cols-2 lg:grid-cols-4">
+            {terms.map((term, i) => (
+              <div
+                key={term.label}
+                className={`relative flex flex-col gap-4 py-12 sm:py-14 ${i % 2 === 1 ? 'pl-5 sm:pl-8' : ''} ${i > 0 ? 'lg:pl-8' : ''} ${
+                  i >= 2 ? 'border-t border-ink-900/10 lg:border-t-0' : ''
+                }`}
+              >
+                {i > 0 && (
+                  <span
+                    data-rule="y"
+                    data-delay={String(i * 0.08)}
+                    aria-hidden="true"
+                    className={`absolute left-0 top-0 h-full w-px bg-ink-900/10 ${i === 2 ? 'hidden lg:block' : ''}`}
+                  />
+                )}
+                <dt data-fade="10" data-delay={String(i * 0.08)} className="text-sm text-ink-500">
+                  {term.label}
+                </dt>
+                <dd
+                  data-split="chars"
+                  data-delay={String(0.1 + i * 0.1)}
+                  className="font-display text-[clamp(1.75rem,2.8vw,2.75rem)] font-medium leading-none tracking-tight text-ink-900"
+                >
+                  {term.value}
+                </dd>
+              </div>
             ))}
-          </div>
+          </dl>
+          <div data-rule aria-hidden="true" className="h-px w-full bg-ink-900/10" />
         </div>
       </section>
 
-      {/* Fund Structure */}
-      <section className="bg-paper py-20 sm:py-28">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-start">
-            <FadeInSection>
-              <div className="relative pl-8">
-                <div className="absolute left-[3px] top-2 bottom-2 w-px bg-ink-900/15" />
-                <div className="space-y-6">
-                  {structure.map((item) => (
-                    <div key={item.title} className="relative">
-                      <div className={`absolute -left-8 top-1.5 w-[7px] h-[7px] rounded-full transition-transform duration-500 ${item.emphasis ? 'bg-tiffany-700 animate-pulse' : 'bg-ink-900/30'}`} />
-                      <TiltCard light={item.emphasis ? 'ink' : 'paper'} max={3} className={`group p-6 border transition-[border-color] duration-500 ${item.emphasis ? 'border-ink-900 bg-ink-900 text-paper' : 'border-ink-900/15 hover:border-ink-900/45'}`}>
-                        {item.emphasis && (
-                          <Shape3D shape="tetra" size={64} speed={0.5} seed={1} hoverSpin follow={false} bob={false} className="absolute right-3 top-1/2 -translate-y-1/2 text-tiffany/70" />
-                        )}
-                        <h4 className={`font-display text-lg mb-1.5 ${item.emphasis ? 'text-paper' : 'text-ink-900'}`}>{item.title}</h4>
-                        <p className={`text-sm leading-relaxed ${item.emphasis ? 'text-paper/60 pr-16' : 'text-ink-500'}`}>{item.description}</p>
-                      </TiltCard>
+      {/* ── Structure: capital flowing through the vehicle ───────────── */}
+      <section className="section-y bg-paper">
+        <div className="container-x grid grid-cols-1 gap-20 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-6">
+            <h2 data-split className="mb-12 font-display text-display-md font-medium text-ink-900">
+              Fund Structure
+            </h2>
+            <ol className="relative">
+              {structure.map((item, i) => (
+                <li key={item.title}>
+                  {i > 0 && (
+                    <div aria-hidden="true" className="relative ml-8 h-16 w-px">
+                      <span data-rule="y" className="absolute inset-0 bg-ink-900/20" />
+                      <span className="flow-line absolute inset-0" style={{ animationDelay: `${i * 0.6}s` }} />
                     </div>
-                  ))}
-                </div>
+                  )}
+                  <div
+                    data-fade
+                    data-delay={String(i * 0.12)}
+                    className={`relative flex items-start gap-5 p-7 sm:p-8 ${
+                      item.emphasis ? 'bg-ink-950 text-paper' : 'shadow-[inset_0_0_0_1px_rgba(20,24,27,0.14)]'
+                    }`}
+                  >
+                    {item.emphasis && <SimplexMark decorative className="mt-1 w-8 flex-shrink-0 text-tiffany" />}
+                    <div>
+                      <h3 className={`font-display text-xl sm:text-2xl ${item.emphasis ? 'text-paper' : 'text-ink-900'}`}>{item.title}</h3>
+                      <p className={`mt-2 leading-relaxed ${item.emphasis ? 'text-paper/60' : 'text-ink-500'}`}>{item.description}</p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="lg:col-span-5 lg:col-start-8">
+            <div className="lg:sticky lg:top-[calc(var(--nav-h)+4rem)]">
+              <h2 data-split className="font-display text-display-md font-medium text-ink-900">
+                Why Simplex Capital Fund
+              </h2>
+              <div className="mt-10 space-y-6 border-t border-ink-900/10 pt-10">
+                {reasons.map((reason, i) => (
+                  <p key={i} data-fade data-delay={String(i * 0.1)} className="text-lg leading-relaxed text-ink-500">
+                    {reason}
+                  </p>
+                ))}
               </div>
-            </FadeInSection>
-            <FadeInSection delay={100} className="relative isolate">
-              <Shape3D shape="layers" size={190} speed={0.1} seed={0.8} tilt={0.5} className="absolute -z-10 hidden lg:block -right-6 -top-16 text-tiffany-700/25" />
-              <h3 className="font-display text-3xl sm:text-4xl text-ink-900 leading-tight mb-8">Why Simplex Capital Fund</h3>
-              <div className="space-y-5 text-ink-500 leading-relaxed text-lg [&>p]:border-l [&>p]:border-transparent [&>p]:pl-4 [&>p]:-ml-4 [&>p]:transition-colors [&>p]:duration-300 [&>p:hover]:border-tiffany-700 [&>p:hover]:text-ink-700">
-                <p>Our fund combines institutional-grade governance with operational expertise spanning 25+ years in PE/VC across global markets.</p>
-                <p>We leverage proprietary deal flow and sector expertise to identify and support tomorrow&rsquo;s technology leaders before they reach IPO scale.</p>
-                <p>Active board participation, strategic support, and access to our extensive network accelerate portfolio company growth and exits.</p>
-              </div>
-              <div className="hidden lg:flex items-center gap-8 mt-14 pt-10 border-t border-ink-900/10">
-                <Shape3D shape="hourglass" size={150} speed={0.12} seed={0.3} tilt={0.25} className="text-tiffany-700/55" />
-                <div>
-                  <div className="font-display text-4xl text-ink-900 mb-1">10 years</div>
-                  <p className="text-sm text-ink-500 leading-relaxed max-w-[16rem]">Fund term, with an average hold of three to five years per company.</p>
-                </div>
-              </div>
-            </FadeInSection>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="relative isolate overflow-hidden bg-ink-950 py-20 sm:py-28">
-        <Shape3D shape="ziggurat" size={170} speed={0.1} seed={1.3} className="absolute -z-10 hidden md:block left-[7%] top-1/2 -translate-y-1/2 text-tiffany/40" />
-        <Shape3D shape="mobius" size={170} seed={2.9} speed={0.14} tilt={0.9} className="absolute -z-10 hidden md:block right-[7%] top-1/2 -translate-y-1/2 text-paper/25" />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <FadeInSection>
-            <h3 className="font-display text-3xl sm:text-4xl text-paper mb-5">Ready to Invest?</h3>
-            <p className="text-paper/50 text-lg mb-10 max-w-xl mx-auto">Join institutional investors in backing the next generation of technology leaders.</p>
-            <Cta to="/Contact" variant="inverse">Inquire About Investing</Cta>
-          </FadeInSection>
+      {/* ── Close ────────────────────────────────────────────────────── */}
+      <section data-theme="dark" className="section-y relative bg-ink-950 text-paper">
+        <div className="container-x flex flex-col items-center text-center">
+          <h2 data-split className="font-display text-display-xl font-medium">
+            Ready to Invest?
+          </h2>
+          <p data-fade data-delay="0.2" className="mt-6 max-w-xl text-lg leading-relaxed text-paper/55">
+            Join institutional investors in backing the next generation of technology leaders.
+          </p>
+          <div data-fade data-delay="0.3" className="mt-10">
+            <Cta to="/Contact" variant="inverse">
+              Inquire About Investing
+            </Cta>
+          </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

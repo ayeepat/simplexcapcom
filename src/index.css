@@ -2,8 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────────────────────────────────
+   Tokens
+   ───────────────────────────────────────────────────────────────────────── */
 @layer base {
   :root {
+    /* shadcn/radix primitives (Select, Dialog, Checkbox…) read these */
     --background: 40 26% 97%;
     --foreground: 200 12% 9%;
     --card: 40 26% 97%;
@@ -23,317 +27,208 @@
     --border: 200 10% 85%;
     --input: 200 10% 85%;
     --ring: 174 40% 45%;
-    --chart-1: 174 46% 67%;
-    --chart-2: 174 46% 57%;
-    --chart-3: 174 46% 47%;
-    --chart-4: 174 46% 77%;
-    --chart-5: 174 46% 37%;
-    --radius: 0.25rem;
-    --sidebar-background: 40 26% 97%;
-    --sidebar-foreground: 200 12% 20%;
-    --sidebar-primary: 174 46% 67%;
-    --sidebar-primary-foreground: 200 20% 10%;
-    --sidebar-accent: 40 18% 92%;
-    --sidebar-accent-foreground: 200 12% 9%;
-    --sidebar-border: 200 10% 85%;
-    --sidebar-ring: 174 40% 45%;
+    --radius: 0rem;
+
+    /* Brand */
+    --paper: #FAF8F3;
+    --paper-dim: #F2EEE4;
+    --ink: #14181B;
+    --ink-950: #0D1012;
+    --tiffany: #81D8D0;
+    --tiffany-700: #3B7A77;
+
+    /* Layout */
+    --nav-h: 4.75rem;
+    --gutter: clamp(1.25rem, 4.2vw, 3.75rem);
+
+    /* Motion */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  }
+  @media (min-width: 1024px) {
+    :root { --nav-h: 5.5rem; }
   }
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+   Base
+   ───────────────────────────────────────────────────────────────────────── */
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  * { @apply border-border; }
+
+  html {
+    -webkit-text-size-adjust: 100%;
   }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-paper text-ink-900;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: 'ss01' 1, 'cv01' 1;
-    overflow-x: hidden;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
   }
+
   ::selection {
-    background-color: #14181B;
-    color: #FAF8F3;
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--tiffany-700);
+    outline-offset: 4px;
+  }
+  [data-theme='dark'] :focus-visible {
+    outline-color: var(--tiffany);
+  }
+
+  img {
+    -webkit-user-drag: none;
   }
 }
 
-html {
-  scroll-behavior: smooth;
+/* ─────────────────────────────────────────────────────────────────────────
+   Lenis
+   ───────────────────────────────────────────────────────────────────────── */
+html.lenis,
+html.lenis body {
+  height: auto;
 }
-
-/* Hero section heights: dvh keeps full-bleed heroes from jumping as mobile
-   browser chrome (address bar) shows/hides — vh is the fallback for browsers
-   that don't support it yet. Two declarations on one rule, not two classes,
-   so the cascade order is guaranteed regardless of Tailwind's build order. */
-.min-h-hero-xl { min-height: 92vh; min-height: 92dvh; }
-.min-h-hero-lg { min-height: 68vh; min-height: 68dvh; }
-.min-h-hero-md { min-height: 56vh; min-height: 56dvh; }
-
-/* Fine paper grain — layered over dark/hero sections for tactile, printed depth.
-   Relies on the element already being positioned (e.g. Tailwind's `absolute` /
-   `relative`) — this class must not set `position` itself, or it will win the
-   cascade over that utility class and collapse the element out of its layout. */
-.grain::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 5;
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
   pointer-events: none;
-  opacity: 0.35;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Animated underline for editorial text links */
-.underline-sweep {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  background-size: 0% 1px;
-  transition: background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+/* ─────────────────────────────────────────────────────────────────────────
+   Motion directives — initial states.
+   Only applied when html.js-motion is present (JS booted, motion allowed),
+   so a no-JS or reduced-motion visitor always sees finished content.
+   ───────────────────────────────────────────────────────────────────────── */
+html.js-motion [data-split]:not([data-split-done]) { visibility: hidden; }
+html.js-motion [data-fade] { opacity: 0; }
+html.js-motion [data-rule] { transform: scaleX(0); transform-origin: 0 50%; }
+html.js-motion [data-rule='y'] { transform: scaleY(0); transform-origin: 50% 0; }
+html.js-motion [data-img] { opacity: 0; }
+html.js-motion [data-pop] { opacity: 0; transform: scale(0.6); }
+html.js-motion [data-stagger] > * { opacity: 0; }
+
+/* SplitText line masks: extra room below the baseline so descenders are
+   never shaved off while lines travel up through the mask. */
+.split-line-mask {
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
 }
-.underline-sweep:hover {
-  background-size: 100% 1px;
+.split-word-mask {
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
+.wm-char-mask {
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
+/* ─────────────────────────────────────────────────────────────────────────
+   Components
+   ───────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .container-x {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .section-y {
+    padding-block: clamp(6rem, 11vw, 11rem);
   }
-}
 
-.animate-fade-in-up {
-  animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-fade-in-up-delay-1 {
-  animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
-  opacity: 0;
-}
-
-.animate-fade-in-up-delay-2 {
-  animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.24s forwards;
-  opacity: 0;
-}
-
-.animate-fade-in-up-delay-3 {
-  animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.36s forwards;
-  opacity: 0;
-}
-
-.animate-fade-in-up-delay-4 {
-  animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.48s forwards;
-  opacity: 0;
-}
-
-/* Route change: a brief settle-in so navigating between pages feels like one
-   continuous piece rather than a hard cut. */
-@keyframes pageEnter {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-page-enter {
-  animation: pageEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Slow, subtle zoom-out on hero photography — reads as considered motion,
-   not a "look at me" effect. Runs once on mount. */
-@keyframes heroZoom {
-  from { transform: scale(1.06); }
-  to { transform: scale(1); }
-}
-.animate-hero-zoom {
-  animation: heroZoom 8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-page-enter,
-  .animate-hero-zoom,
-  .animate-fade-in-up,
-  .animate-fade-in-up-delay-1,
-  .animate-fade-in-up-delay-2,
-  .animate-fade-in-up-delay-3,
-  .animate-fade-in-up-delay-4 {
-    animation: none;
-    opacity: 1;
-    transform: none;
+  /* Small caption text — plain sentence case, set in Inter. */
+  .label {
+    @apply font-sans text-[13px] leading-snug;
   }
-}
-/* ------------------------------------------------------------------
-   Small details: hover, press and background shapes
-   ------------------------------------------------------------------ */
 
-/* Grid cell: a teal hairline draws across the top and the cell warms slightly. */
-.card-hover {
+  /* Text roll: label duplicates itself below and rolls up on hover. */
+  .roll {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+  }
+  .roll > span {
+    display: inline-block;
+    transition: transform 0.55s var(--ease-out-expo);
+  }
+  .roll > span::after {
+    content: attr(data-text);
+    position: absolute;
+    left: 0;
+    top: 100%;
+  }
+  .group:hover .roll > span,
+  .roll:hover > span,
+  .group:focus-visible .roll > span {
+    transform: translateY(-100%);
+  }
+
+  /* Underline that draws in from the left and exits to the right. */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 100% 100%;
+    background-size: 0% 1px;
+    transition: background-size 0.6s var(--ease-out-expo);
+  }
+  .link-draw:hover,
+  .link-draw:focus-visible {
+    background-position: 0% 100%;
+    background-size: 100% 1px;
+  }
+
+}
+
+/* Hairline that flows down a connector — capital moving through a structure. */
+@keyframes flow-down {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(400%); }
+}
+.flow-line {
   position: relative;
-  transition: background-color 0.4s ease;
+  overflow: hidden;
 }
-.card-hover::before {
+.flow-line::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  height: 1px;
-  background: #3B7A77;
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@media (hover: hover) {
-.card-hover:hover {
-  background-color: rgba(20, 24, 27, 0.025);
-}
-}
-@media (hover: hover) {
-.card-hover:hover::before {
-  transform: scaleX(1);
-}
+  height: 25%;
+  background: linear-gradient(to bottom, transparent, var(--tiffany), transparent);
+  animation: flow-down 2.4s var(--ease-in-out-quart) infinite;
 }
 
-/* Press feedback for clickable rows and tiles. */
-.press {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.press:active {
-  transform: scale(0.992);
+/* Radix accordion/select content inherits our sharp radius system. */
+[data-radix-popper-content-wrapper] [role='listbox'] {
+  border-radius: 0;
 }
 
-/* Background wireframe shapes drift a few pixels up and down. */
-@keyframes shapeBob {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -12px; }
-}
-.shape-bob {
-  animation: shapeBob 10s ease-in-out infinite;
-}
-
-/* Keyboard focus: visible on both paper and ink backgrounds. */
-a:focus-visible,
-button:focus-visible,
-[role='button']:focus-visible {
-  outline: 1.5px solid #5AADA8;
-  outline-offset: 3px;
-}
-
+/* ─────────────────────────────────────────────────────────────────────────
+   Reduced motion — everything lands in its final state, instantly.
+   ───────────────────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .shape-bob { animation: none; }
-  .card-hover::before { transition: none; }
-}
-
-/* ------------------------------------------------------------------
-   Tilt cards, click ripples, small hover helpers
-   ------------------------------------------------------------------ */
-.tilt-card {
-  --rx: 0deg;
-  --ry: 0deg;
-  --mx: 50%;
-  --my: 50%;
-  position: relative;
-  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease, box-shadow 0.5s ease;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-@media (hover: hover) {
-.tilt-card:hover {
-  transition: transform 0.12s linear, background-color 0.4s ease, box-shadow 0.5s ease;
-  box-shadow: 0 18px 40px -24px rgba(13, 16, 18, 0.35);
-  z-index: 2;
-}
-}
-/* The light that follows the cursor. */
-.tilt-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(129, 216, 208, 0.16), transparent 70%);
-}
-.tilt-card--ink::after {
-  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(129, 216, 208, 0.12), transparent 70%);
-}
-@media (hover: hover) {
-.tilt-card:hover::after {
-  opacity: 1;
-}
-}
-/* Content inside a tilt card floats slightly above its surface. */
-.tilt-lift {
-  transform: translateZ(0);
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@media (hover: hover) {
-.tilt-card:hover .tilt-lift {
-  transform: translateZ(18px);
-}
-}
-
-/* Click ripple for buttons. */
-.cta-ripple {
-  position: absolute;
-  z-index: -1;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border-radius: 9999px;
-  pointer-events: none;
-  border: 1px solid currentColor;
-  animation: ctaRipple 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes ctaRipple {
-  from { transform: scale(1); opacity: 0.6; }
-  to { transform: scale(26); opacity: 0; }
-}
-
-/* A list whose rows dim their siblings while one is hovered. */
-@media (hover: hover) {
-  .focus-list:hover > * {
-    opacity: 0.45;
-    transition: opacity 0.35s ease;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
-  .focus-list > * {
-    transition: opacity 0.35s ease;
+  .flow-line::after {
+    animation: none !important;
   }
-  .focus-list > *:hover {
-    opacity: 1;
-  }
-}
-
-/* Hero shapes fade in once the headline has landed. */
-/* Uses the standalone `scale` property so it never fights a Tailwind translate on the same element. */
-@keyframes shapeIn {
-  from { opacity: 0; scale: 0.92; }
-  to { opacity: 1; scale: 1; }
-}
-.shape-in {
-  opacity: 0;
-  animation: shapeIn 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tilt-card, .tilt-card:hover { transform: none; transition: background-color 0.4s ease; }
-  .tilt-card:hover .tilt-lift { transform: none; }
-  .cta-ripple { display: none; }
-  .shape-in { animation: none; opacity: 1; }
-}
-
-/* Marching dashes along a vertical line: the next-steps track. */
-.flow-line {
-  background-image: linear-gradient(to bottom, currentColor 50%, transparent 50%);
-  background-size: 1px 8px;
-  animation: flowLine 1.2s linear infinite;
-}
-@keyframes flowLine {
-  to { background-position: 0 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flow-line { animation: none; }
 }

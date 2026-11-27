@@ -1,30 +1,31 @@
-import { useLocation, Link } from 'react-router-dom';
-import Shape3D from '@/components/shared/Shape3D';
+import React from 'react';
+import { useLocation } from 'react-router-dom';
+import Cta from '@/components/shared/Cta';
 
 export default function PageNotFound() {
   const location = useLocation();
   const pageName = location.pathname.substring(1);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-paper">
-      <div className="max-w-md w-full text-center">
-        <div className="flex justify-center mb-4">
-          <Shape3D shape="fracture" size={150} speed={0.3} seed={0.4} className="text-tiffany-700/60" />
+    <section data-theme="dark" className="relative flex min-h-[100svh] items-center bg-ink-950 text-paper">
+      <div className="container-x pt-[var(--nav-h)]">
+        <h1 data-split data-hero className="font-display text-[clamp(5rem,16vw,11rem)] font-medium leading-none tracking-tight">
+          404
+        </h1>
+        <div className="mt-10 max-w-md">
+          <h2 data-fade data-hero data-delay="0.25" className="mb-3 font-display text-2xl">
+            Page Not Found
+          </h2>
+          <p data-fade data-hero data-delay="0.35" className="mb-10 leading-relaxed text-paper/60">
+            The page <span className="text-paper">&ldquo;{pageName}&rdquo;</span> could not be found.
+          </p>
+          <div data-fade data-hero data-delay="0.45">
+            <Cta to="/Home" variant="ghost-inverse">
+              Go Home
+            </Cta>
+          </div>
         </div>
-        <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-tiffany-700 mb-6">Error 404</div>
-        <h1 className="font-display text-7xl text-ink-900 mb-6">404</h1>
-        <div className="h-px w-16 bg-ink-900/15 mx-auto mb-6" />
-        <h2 className="font-display text-2xl text-ink-900 mb-3">Page Not Found</h2>
-        <p className="text-ink-500 leading-relaxed mb-10">
-          The page <span className="text-ink-700 font-medium">&ldquo;{pageName}&rdquo;</span> could not be found.
-        </p>
-        <Link
-          to="/Home"
-          className="inline-flex items-center gap-3 px-7 py-3.5 text-[13px] font-medium uppercase tracking-[0.12em] border border-ink-900/25 text-ink-900 hover:border-ink-900 hover:bg-ink-900 hover:text-paper transition-colors duration-300"
-        >
-          Go Home
-        </Link>
       </div>
-    </div>
+    </section>
   );
 }

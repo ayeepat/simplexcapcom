@@ -1,99 +1,195 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useLayoutEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import { gsap, SplitText } from '@/motion/gsap';
+import { onStageReveal } from '@/motion/stage';
+import { motionEnabled } from '@/motion/env';
+import { scroller } from '@/motion/scroller';
+import TLink from '@/motion/TLink';
+import Cta from '@/components/shared/Cta';
+import SimplexMark from '@/components/brand/SimplexMark';
 import { useLanguage } from '@/lib/LanguageContext';
-import { prefetchRoute } from '@/lib/prefetch';
-import Shape3D from '@/components/shared/Shape3D';
+import { SITE } from '@/lib/site';
+
+// Pages that close on their own invitation to invest don't need a second one.
+const OWN_CTA = new Set(['/Contact', '/Fund', '/ForInvestors']);
 
 export default function Footer() {
   const { t, lang } = useLanguage();
+  const { pathname } = useLocation();
+  const root = useRef(null);
+  const inner = useRef(null);
+  const ctaTitle = useRef(null);
+  const showCta = !OWN_CTA.has(pathname);
 
-  const footerLinks = {
-    [lang === 'ru' ? 'Компания' : 'Company']: [
-      { label: t('nav_strategy'), path: '/Strategy' },
-      { label: t('nav_portfolio'), path: '/Portfolio' },
-      { label: t('nav_team'), path: '/Team' },
-    ],
-    [t('footer_investors')]: [
-      { label: t('nav_insights'), path: '/MarketInsights' },
-      { label: t('nav_investors'), path: '/ForInvestors' },
-      { label: t('nav_contact'), path: '/Contact' },
-    ],
-  };
+  const columns = [
+    {
+      title: lang === 'ru' ? 'Компания' : 'Company',
+      links: [
+        { label: t('nav_strategy'), path: '/Strategy' },
+        { label: t('nav_portfolio'), path: '/Portfolio' },
+        ...(SITE.teamPage ? [{ label: t('nav_team'), path: '/Team' }] : []),
+      ],
+    },
+    {
+      title: t('footer_investors'),
+      links: [
+        { label: t('nav_insights'), path: '/MarketInsights' },
+        { label: t('nav_investors'), path: '/ForInvestors' },
+        { label: t('nav_contact'), path: '/Contact' },
+      ],
+    },
+  ];
 
-  const office = { city: lang === 'ru' ? 'Москва' : 'Abu Dhabi', country: lang === 'ru' ? 'Россия' : 'UAE' };
+  const office = { city: SITE.office.city[lang] || SITE.office.city.en, country: SITE.office.country[lang] || SITE.office.country.en };
+
+  // Re-armed on every page so the footer performs its reveal each time you
+  // reach the end of a page, measured against that page's height. A layout
+  // effect, so a remount (language switch) tears the old triggers down before
+  // the new page measures anything.
+  useLayoutEffect(() => {
+    let ctx;
+    let alive = true;
+    const build = () => {
+      ctx?.revert();
+      // A stage event can arrive in the same commit that unmounts this
+      // footer (language switch remounts it); never touch detached DOM.
+      if (!alive || !root.current || !motionEnabled()) return;
+      ctx = gsap.context(() => {
+        gsap.fromTo(
+          inner.current,
+          { yPercent: -18 },
+          {
+            yPercent: 0,
+            ease: 'none',
+            scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'bottom bottom', scrub: true },
+          }
+        );
+        if (ctaTitle.current) {
+          SplitText.create(ctaTitle.current, {
+            type: 'lines',
+            mask: 'lines',
+            linesClass: 'split-line',
+            onSplit: (self) =>
+              gsap.from(self.lines, {
+                yPercent: 115,
+                duration: 1.2,
+                ease: 'reveal',
+                stagger: 0.1,
+                scrollTrigger: { trigger: ctaTitle.current, start: 'top 92%', once: true },
+              }),
+          });
+        }
+        gsap.utils.toArray(root.current.querySelectorAll('[data-footer-fade]')).forEach((el, i) => {
+          gsap.fromTo(
+            el,
+            { y: 24, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 1.1,
+              ease: 'reveal',
+              delay: (i % 4) * 0.06,
+              scrollTrigger: { trigger: el, start: 'top 97%', once: true },
+            }
+          );
+        });
+      }, root);
+    };
+    const unsubscribe = onStageReveal(build);
+    return () => {
+      alive = false;
+      unsubscribe();
+      ctx?.revert();
+    };
+  }, []);
 
   return (
-    <footer className="relative isolate overflow-hidden bg-ink-950 text-paper">
-      <Shape3D shape="tetra" size={120} seed={3.1} speed={0.14} className="absolute -z-10 hidden lg:block right-[4%] bottom-28 text-paper/15" />
-      <Shape3D shape="cube" size={70} seed={1.2} speed={0.2} className="absolute -z-10 hidden lg:block right-[16%] top-16 text-tiffany/20" />
-      <div className="border-b border-paper/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <p className="font-mono text-[11px] text-paper/50 leading-relaxed tracking-wide">
-            <span className="text-tiffany">{lang === 'ru' ? 'ВАЖНЫЙ ДИСКЛЕЙМЕР — ' : 'IMPORTANT DISCLOSURE — '}</span>
-            {t('footer_disclaimer')}
-          </p>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8">
-          <div className="lg:col-span-5">
-            <div className="group flex items-center gap-3 mb-6 [perspective:500px]">
-              <img src="/images/logo-mark.webp" alt="Simplex Capital" className="h-14 w-auto transition-transform [transition-duration:900ms] ease-out group-hover:[transform:rotateY(360deg)]" width="62" height="56" loading="lazy" decoding="async" />
-              <span className="font-display text-2xl tracking-tight leading-none">Simplex Capital</span>
+    <footer ref={root} data-theme="dark" className="relative z-0 overflow-hidden bg-ink-950 text-paper">
+      <div ref={inner} className="relative">
+        {showCta && (
+          <section className="container-x relative grid grid-cols-1 items-end gap-10 border-b border-paper/10 pb-20 pt-24 lg:grid-cols-12 lg:pb-24 lg:pt-32">
+            <h2 ref={ctaTitle} className="font-display text-display-xl font-medium lg:col-span-7">
+              {t('contact_title')}
+            </h2>
+            <div className="space-y-8 lg:col-span-5 lg:pb-2">
+              <p data-footer-fade className="max-w-md text-lg leading-relaxed text-paper/60">
+                {t('contact_desc')}
+              </p>
+              <div data-footer-fade>
+                <Cta to="/Contact" variant="inverse">
+                  {t('nav_inquire_full')}
+                </Cta>
+              </div>
             </div>
-            <p className="text-paper/50 leading-relaxed max-w-sm mb-8">
+          </section>
+        )}
+
+        <div className="container-x relative grid grid-cols-1 gap-14 py-20 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-5" data-footer-fade>
+            <div className="mb-6 flex items-center gap-3">
+              <SimplexMark decorative className="h-11 w-auto text-tiffany" />
+              <span className="font-display text-2xl leading-none tracking-tight">Simplex Capital</span>
+            </div>
+            <p className="mb-8 max-w-sm leading-relaxed text-paper/50">
               {lang === 'ru'
                 ? 'Содействуем технологическому развитию и экономической диверсификации через стратегические инвестиции в быстрорастущие технологические компании.'
                 : 'Driving technological development, competitiveness, and economic diversification through strategic investments in high-growth tech companies.'}
             </p>
-            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-paper/40">
-              <span className="text-paper/70">{office.city}</span> · {office.country}
+            <div className="text-sm text-paper/45">
+              <span className="text-paper/75">{office.city}</span>, {office.country}
             </div>
           </div>
 
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
-            {Object.entries(footerLinks).map(([title, links]) => (
-              <div key={title}>
-                <h4 className="font-mono text-[11px] font-medium text-tiffany uppercase tracking-[0.16em] mb-5">{title}</h4>
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-7">
+            {columns.map((col) => (
+              <div key={col.title} data-footer-fade>
+                <h3 className="mb-5 text-sm font-medium text-tiffany">{col.title}</h3>
                 <ul className="space-y-3.5">
-                  {links.map((link) => (
+                  {col.links.map((link) => (
                     <li key={link.path}>
-                      <Link
-                        to={link.path}
-                        onMouseEnter={() => prefetchRoute(link.path)}
-                        onTouchStart={() => prefetchRoute(link.path)}
-                        className="underline-sweep pb-0.5 text-paper/60 hover:text-paper text-sm transition-colors"
-                      >
+                      <TLink to={link.path} className="link-draw text-[15px] text-paper/65 transition-colors hover:text-paper">
                         {link.label}
-                      </Link>
+                      </TLink>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
-            <div>
-              <h4 className="font-mono text-[11px] font-medium text-tiffany uppercase tracking-[0.16em] mb-5">
-                {lang === 'ru' ? 'Контакт' : 'Contact'}
-              </h4>
-              <ul className="space-y-3.5 text-sm text-paper/60">
-                <li>
-                  <a href="mailto:ir@simplex-cap.com" className="underline-sweep pb-0.5 transition-colors hover:text-paper">ir@simplex-cap.com</a>
-                </li>
-              </ul>
+            <div data-footer-fade>
+              <h3 className="mb-5 text-sm font-medium text-tiffany">{lang === 'ru' ? 'Контакт' : 'Contact'}</h3>
+              <a href={`mailto:${SITE.email}`} className="link-draw text-[15px] text-paper/65 transition-colors hover:text-paper">
+                {SITE.email}
+              </a>
             </div>
           </div>
         </div>
 
-        <div className="mt-16 pt-8 border-t border-paper/10 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="font-mono text-[11px] text-paper/40 tracking-wide">© 2026 SIMPLEX CAPITAL. {t('footer_rights').toUpperCase()}</p>
-          <div className="flex gap-6">
-            <Link to="/PrivacyPolicy" className="font-mono text-[11px] text-paper/40 hover:text-paper/70 tracking-wide transition-colors">
-              {lang === 'ru' ? 'КОНФИДЕНЦИАЛЬНОСТЬ' : 'PRIVACY POLICY'}
-            </Link>
-            <Link to="/TermsOfUse" className="font-mono text-[11px] text-paper/40 hover:text-paper/70 tracking-wide transition-colors">
-              {lang === 'ru' ? 'УСЛОВИЯ' : 'TERMS OF USE'}
-            </Link>
+        <div className="container-x relative flex flex-col gap-4 border-t border-paper/10 py-7 text-[13px] text-paper/45 sm:flex-row sm:items-center sm:justify-between">
+          <p>© 2026 Simplex Capital. {t('footer_rights')}</p>
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+            <TLink to={SITE.legal.privacy} className="link-draw transition-colors hover:text-paper/80">
+              {lang === 'ru' ? 'Конфиденциальность' : 'Privacy Policy'}
+            </TLink>
+            <TLink to={SITE.legal.terms} className="link-draw transition-colors hover:text-paper/80">
+              {lang === 'ru' ? 'Условия' : 'Terms of Use'}
+            </TLink>
+            <button
+              type="button"
+              onClick={() => scroller.to(0, { duration: 2 })}
+              className="group flex items-center gap-1.5 transition-colors hover:text-paper/80"
+            >
+              {lang === 'ru' ? 'Наверх' : 'Back to top'}
+              <span className="inline-block transition-transform duration-500 ease-out-expo group-hover:-translate-y-0.5">↑</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="relative border-t border-paper/10">
+          <div className="container-x py-6">
+            <p className="text-xs leading-relaxed text-paper/40">
+              <span className="text-paper/60">{lang === 'ru' ? 'Важный дисклеймер: ' : 'Important disclosure: '}</span>
+              {t('footer_disclaimer')}
+            </p>
           </div>
         </div>
       </div>

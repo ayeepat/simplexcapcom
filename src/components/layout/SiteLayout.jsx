@@ -1,26 +1,37 @@
-import React, { useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import FloatingCTA from './FloatingCTA';
+import PageShell from '@/motion/PageShell';
+import { useLanguage } from '@/lib/LanguageContext';
 
 export default function SiteLayout() {
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]);
+  // Headlines are split into animated lines, which React can't patch in place
+  // — so a language switch remounts the page and footer in the new language.
+  const { lang } = useLanguage();
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <>
+      <a
+        href="#main"
+        className="fixed left-4 top-4 z-[120] -translate-y-24 bg-ink-950 px-4 py-3 text-xs text-paper transition-transform focus:translate-y-0"
+      >
+        {lang === 'ru' ? 'Перейти к содержанию' : 'Skip to content'}
+      </a>
       <Navbar />
-      <main className="flex-1 pt-20 lg:pt-24">
-        <div key={pathname} className="animate-page-enter">
-          <Outlet />
-        </div>
+      <main id="main" className="relative z-[1] bg-paper">
+        {/* Suspense lives inside the layout so the navbar and footer never
+            unmount while a lazily-loaded page streams in under the curtain. */}
+        <Suspense fallback={<div className="min-h-[100svh] bg-ink-950" />}>
+          <PageShell key={`${pathname}:${lang}`}>
+            <Outlet />
+          </PageShell>
+        </Suspense>
       </main>
-      <Footer />
+      <Footer key={lang} />
       <FloatingCTA />
-    </div>
+    </>
   );
 }

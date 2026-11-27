@@ -1,146 +1,233 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import StatCounter from '@/components/shared/StatCounter';
-import FadeInSection from '@/components/shared/FadeInSection';
-import Shape3D from '@/components/shared/Shape3D';
-import Cta from '@/components/shared/Cta';
+import React, { useRef } from 'react';
+import { gsap, useGSAP } from '@/motion/gsap';
+import { usePageIntro } from '@/motion/stage';
+import { motionEnabled } from '@/motion/env';
+import TLink from '@/motion/TLink';
+import MarkObject from '@/components/home/MarkObject';
+import Cta, { Arrow } from '@/components/shared/Cta';
+import Odometer from '@/components/shared/Odometer';
 import { useLanguage } from '@/lib/LanguageContext';
-import { prefetchRoute } from '@/lib/prefetch';
+import { SITE } from '@/lib/site';
 
 export default function Home() {
   const { t } = useLanguage();
+  const hero = useRef(null);
+  const stack = useRef(null);
+  const { ready } = usePageIntro();
 
-  const teaserCards = [
+  const stats = [
+    { prefix: '$', value: 500, suffix: 'M', label: t('home_stats_fum') },
+    { prefix: '$', value: 5, suffix: 'B+', label: t('home_stats_aum') },
+    { value: 25, suffix: '+', label: t('home_stats_exp') },
+    { value: 50, suffix: '+', label: t('home_stats_ipo') },
+    { value: 10, suffix: 'x', label: t('home_stats_growth') },
+  ];
+
+  const cards = [
     {
-      index: '01',
       title: t('home_card_strategy_title'),
       description: t('home_card_strategy_desc'),
       link: '/Strategy',
-      shape: 'wave',
+      image: '/images/strategy.webp',
+      list: true,
     },
     {
-      index: '02',
       title: t('home_card_portfolio_title'),
       description: t('home_card_portfolio_desc'),
       link: '/Portfolio',
-      shape: 'skyline',
+      image: '/images/portfolio.webp',
     },
     {
-      index: '03',
       title: t('home_card_team_title'),
       description: t('home_card_team_desc'),
-      link: '/Team',
-      shape: 'helix',
+      link: SITE.teamPage ? '/Team' : null,
+      image: '/images/team.webp',
     },
   ];
 
+  // Hero: the photograph settles in, then drifts slower than the page while
+  // the copy lifts away. Transform and opacity only.
+  useGSAP(
+    () => {
+      if (!ready || !motionEnabled()) return;
+      gsap.fromTo('[data-home-photo]', { scale: 1.06 }, { scale: 1, duration: 2.4, ease: 'reveal' });
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: hero.current, start: 'top top', end: 'bottom top', scrub: true },
+      });
+      tl.to('[data-home-media]', { yPercent: 16, ease: 'none' }, 0).to('[data-home-text]', { yPercent: -18, opacity: 0, ease: 'none' }, 0);
+    },
+    { scope: hero, dependencies: [ready] }
+  );
+
+  // Stacked cards: each card is pinned by CSS sticky; as the next slides over
+  // it, the one beneath settles back. Scrubbed to the scroll.
+  useGSAP(
+    () => {
+      if (!ready || !motionEnabled()) return;
+      const wrappers = gsap.utils.toArray('[data-stack]');
+      wrappers.forEach((wrapper, i) => {
+        const next = wrappers[i + 1];
+        if (!next) return;
+        gsap
+          .timeline({ scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 15%', scrub: true } })
+          .to(wrapper.querySelector('[data-stack-card]'), { scale: 0.93, ease: 'none' }, 0)
+          .to(wrapper.querySelector('[data-stack-shade]'), { opacity: 0.55, ease: 'none' }, 0);
+      });
+    },
+    { scope: stack, dependencies: [ready] }
+  );
+
   return (
-    <div>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden min-h-hero-xl flex items-end">
-        <div className="grain absolute inset-0 z-0">
-          <img
-            src="/images/home.webp"
-            alt="Simplex Capital - Tech Venture Capital & Strategic Technology Investments"
-            className="w-full h-full object-cover animate-hero-zoom"
-            fetchpriority="high"
-            decoding="async"
-          />
+    <>
+      {/* ── Hero ─────────────────────────────────────────────────────── */}
+      <section ref={hero} data-theme="dark" className="relative isolate overflow-hidden bg-ink-950 text-paper">
+        <div className="absolute inset-0 -z-10">
+          <div data-home-media className="absolute inset-x-0 -top-[6%] h-[112%]">
+            <img
+              data-home-photo
+              src="/images/home.webp"
+              alt="Simplex Capital - Tech Venture Capital & Strategic Technology Investments"
+              className="h-full w-full object-cover"
+              // React 18 has no fetchPriority prop; the lowercase attribute passes through.
+              // eslint-disable-next-line react/no-unknown-property
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
           <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/55 to-ink-950/10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink-950/60 via-ink-950/10 to-transparent" />
+          {/* Keeps the navigation legible over the bright sky at the top of the photograph. */}
+          <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-ink-950/70 to-transparent" />
         </div>
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 pt-28 sm:pt-40 sm:pb-20">
-          <div className="max-w-4xl">
-            <h1 className="animate-fade-in-up-delay-1 font-display text-4xl sm:text-6xl lg:text-7xl font-medium text-paper leading-[1.03] tracking-tight mb-8">
+
+        <div className="container-x relative flex min-h-[100svh] flex-col pb-14 pt-[var(--nav-h)] sm:pb-20 lg:justify-end">
+          <div className="flex flex-1 items-center justify-center py-4 lg:absolute lg:inset-y-0 lg:right-[3%] lg:w-[38%] lg:py-0">
+            <MarkObject heroRef={hero} className="aspect-square w-[min(58vw,17rem)] lg:w-full lg:max-w-[27rem]" />
+          </div>
+
+          <div data-home-text className="relative max-w-3xl lg:max-w-[58%]">
+            <h1 data-split data-hero data-delay="0.08" className="font-display text-display-2xl font-medium text-paper">
               {t('home_hero_subtitle')}
             </h1>
-            <p className="animate-fade-in-up-delay-2 text-lg sm:text-xl text-paper/60 leading-relaxed mb-12 max-w-xl">
+            <p data-fade data-hero data-delay="0.32" className="mt-7 max-w-xl text-lg leading-relaxed text-paper/65 sm:text-xl">
               {t('home_hero_desc')}
             </p>
-            <div className="animate-fade-in-up-delay-3 flex flex-wrap gap-4">
-              <Cta to="/Strategy" variant="inverse" onMouseEnter={() => prefetchRoute('/Strategy')}>{t('home_explore_strategy')}</Cta>
+            <div data-fade data-hero data-delay="0.45" className="mt-10">
+              <Cta to="/Strategy" variant="inverse">
+                {t('home_explore_strategy')}
+              </Cta>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Stats Ticker */}
-      <section className="bg-paper border-b border-ink-900/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-x divide-y sm:divide-y-0 divide-ink-900/10">
-            <div className="group card-hover py-10 px-4 sm:px-6"><StatCounter prefix="$" value={500} suffix="M" label={t('home_stats_fum')} delay={0} /></div>
-            <div className="group card-hover py-10 px-4 sm:px-6"><StatCounter prefix="$" value={5} suffix="B+" label={t('home_stats_aum')} delay={100} /></div>
-            <div className="group card-hover py-10 px-4 sm:px-6"><StatCounter value={25} suffix="+" label={t('home_stats_exp')} delay={200} /></div>
-            <div className="group card-hover py-10 px-4 sm:px-6"><StatCounter value={50} suffix="+" label={t('home_stats_ipo')} delay={300} /></div>
-            <div className="group card-hover py-10 px-4 sm:px-6"><StatCounter value={10} suffix="x" label={t('home_stats_growth')} delay={400} /></div>
-          </div>
-        </div>
-      </section>
-
-      {/* Teaser Rows */}
-      <section className="relative isolate overflow-hidden bg-paper py-20 sm:py-28">
-        {/* The 4-simplex: "simplex" one dimension up, turning through 4D. */}
-        <Shape3D shape="pentachoron" size={230} speed={0.06} seed={0.5} className="absolute -z-10 hidden xl:block left-[2%] 2xl:left-[6%] top-20 text-tiffany-700/50" />
-        <Shape3D shape="tesseract" size={170} speed={0.05} seed={1.9} className="absolute -z-10 hidden xl:block right-[2%] 2xl:right-[6%] bottom-16 text-ink-900/20" />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="border-t border-ink-900/10">
-            {teaserCards.map((card, i) => (
-              <FadeInSection key={card.title} delay={i * 100}>
-                <Link
-                  to={card.link}
-                  onMouseEnter={() => prefetchRoute(card.link)}
-                  onTouchStart={() => prefetchRoute(card.link)}
-                  data-spin-host="" className="group press relative grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-8 items-center py-10 border-b border-ink-900/10 transition-opacity active:opacity-60"
-                >
-                  {/* teal hairline draws along the row's base on hover */}
-                  <span className="pointer-events-none absolute left-0 right-0 -bottom-px h-px origin-left scale-x-0 bg-tiffany-700 transition-transform duration-700 ease-out group-hover:scale-x-100" aria-hidden="true" />
-                  <div className="sm:col-span-1">
-                    <span className="font-mono text-sm text-tiffany-700">{card.index}</span>
-                  </div>
-                  <div className="sm:col-span-4">
-                    <h3 className="font-display text-2xl sm:text-3xl text-ink-900 group-hover:text-tiffany-700 transition-[color,transform] duration-500 ease-out sm:group-hover:translate-x-2">{card.title}</h3>
-                  </div>
-                  <div className="sm:col-span-6">
-                    {card.link === '/Strategy' ? (
-                      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                        {card.description.split(' · ').map((theme) => (
-                          <span key={theme} className="text-sm text-ink-500 transition-colors duration-300 group-hover:text-ink-700 hover:!text-tiffany-700">{theme}</span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-ink-500 leading-relaxed">{card.description}</p>
-                    )}
-                  </div>
-                  <span className="pointer-events-none absolute right-16 top-1/2 hidden -translate-y-1/2 opacity-0 transition-[opacity,transform] duration-700 ease-out group-hover:opacity-100 group-hover:-translate-x-2 lg:block" aria-hidden="true">
-                    <Shape3D shape={card.shape} size={92} speed={0.5} seed={i * 1.7} hoverSpin follow={false} bob={false} className="text-tiffany-700" />
-                  </span>
-                  <div className="sm:col-span-1 flex sm:justify-end">
-                    <span className="inline-flex w-9 h-9 rounded-full border border-ink-900/15 items-center justify-center text-ink-900 group-hover:bg-ink-900 group-hover:text-paper group-hover:border-ink-900 transition-all duration-300 group-active:scale-90">
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                        <path d="M3 11L11 3M11 3H4M11 3V10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  </div>
-                </Link>
-              </FadeInSection>
+      {/* ── The five numbers ─────────────────────────────────────────── */}
+      <section aria-label="Key figures" className="relative bg-paper">
+        <div className="container-x">
+          <dl className="grid grid-cols-2 lg:grid-cols-5">
+            {stats.map((stat, i) => (
+              <div
+                key={stat.label}
+                className={`relative flex flex-col gap-4 py-12 sm:py-14 lg:py-16 ${i % 2 === 1 ? 'pl-5 sm:pl-8' : ''} ${
+                  i > 0 ? 'lg:pl-8' : ''
+                } ${i === 4 ? 'col-span-2 lg:col-span-1' : ''}`}
+              >
+                {i > 0 && (
+                  <span
+                    data-rule="y"
+                    data-delay={String(i * 0.08)}
+                    aria-hidden="true"
+                    className={`absolute left-0 top-0 h-full w-px bg-ink-900/10 ${i % 2 === 0 ? 'hidden lg:block' : ''}`}
+                  />
+                )}
+                <dt data-fade="10" data-delay={String(0.3 + i * 0.08)} className="order-2 text-sm leading-snug text-ink-500">
+                  {stat.label}
+                </dt>
+                <dd className="order-1 font-display text-[clamp(2.5rem,4.4vw,4rem)] font-medium leading-none tracking-tight text-ink-900">
+                  <Odometer prefix={stat.prefix} value={stat.value} suffix={stat.suffix} delay={i * 0.09} />
+                </dd>
+              </div>
             ))}
-          </div>
+          </dl>
+          <div data-rule aria-hidden="true" className="h-px w-full bg-ink-900/10" />
         </div>
       </section>
 
-      {/* Market Quote */}
-      <section className="relative isolate overflow-hidden bg-ink-950 py-20 sm:py-28">
-        <Shape3D shape="gyroscope" size={220} speed={0.05} seed={0.4} className="absolute -z-10 hidden md:block right-[6%] top-1/2 -translate-y-1/2 text-tiffany/45" />
-        <Shape3D shape="cinquefoil" size={150} speed={0.12} seed={2.1} className="absolute -z-10 hidden md:block left-[5%] bottom-12 text-paper/20" />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <FadeInSection>
-            <div className="font-display text-7xl text-tiffany leading-none mb-6">&ldquo;</div>
-            <blockquote className="font-display text-2xl sm:text-3xl lg:text-4xl font-light text-paper leading-snug mb-8 transition-colors duration-700 hover:text-paper/90">
+      {/* ── Strategy, portfolio, team ────────────────────────────────── */}
+      <section ref={stack} className="relative bg-paper pb-24 pt-14 sm:pt-20 lg:pb-36">
+        <div className="container-x">
+          {cards.map((card, i) => {
+            // A card without a destination page renders as a plain panel.
+            const Card = card.link ? TLink : 'div';
+            const cardProps = card.link ? { to: card.link } : {};
+            return (
+            <div key={card.title} data-stack className="sticky pb-6" style={{ top: `calc(var(--nav-h) + ${0.75 + i * 1.25}rem)` }}>
+              <Card
+                {...cardProps}
+                data-stack-card
+                className="group relative grid origin-top grid-cols-1 grid-rows-[minmax(13rem,32svh)_auto] overflow-hidden bg-ink-950 text-paper lg:h-[min(76svh,720px)] lg:grid-cols-12 lg:grid-rows-1"
+              >
+                <div className="relative overflow-hidden lg:col-span-7">
+                  <img
+                    src={card.image}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 ease-out-expo group-hover:scale-[1.04]"
+                  />
+                  <div className="absolute inset-0 bg-ink-950/15" />
+                </div>
+                <div className="relative flex flex-col justify-end p-7 sm:p-10 lg:col-span-5 lg:p-14">
+                  <h2 className="font-display text-display-lg font-medium">{card.title}</h2>
+                  {card.list ? (
+                    <ul className="mt-8 border-t border-paper/10">
+                      {card.description.split(' · ').map((theme) => (
+                        <li key={theme} className="border-b border-paper/10 py-3 text-paper/70">
+                          {theme}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-6 max-w-md text-lg leading-relaxed text-paper/65">{card.description}</p>
+                  )}
+                  {card.link && (
+                    <div className="mt-10 flex items-center gap-3 text-[12.5px] font-medium uppercase tracking-[0.14em] text-paper">
+                      <span className="roll">
+                        <span data-text={t('home_learn_more')}>{t('home_learn_more')}</span>
+                      </span>
+                      <span className="flex h-9 w-9 items-center justify-center border border-paper/25 transition-colors duration-500 group-hover:border-tiffany group-hover:bg-tiffany group-hover:text-ink-950">
+                        <Arrow />
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div data-stack-shade aria-hidden="true" className="pointer-events-none absolute inset-0 bg-ink-950 opacity-0" />
+              </Card>
+            </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── Market quote, read at the pace of the scroll ─────────────── */}
+      <section data-theme="dark" className="section-y relative bg-ink-950 text-paper">
+        <div className="container-x">
+          <div className="mx-auto max-w-4xl text-center">
+            <div data-pop className="mb-4 font-display text-7xl leading-none text-tiffany" aria-hidden="true">
+              &ldquo;
+            </div>
+            <blockquote
+              data-scrub-words
+              className="font-display text-[clamp(1.5rem,2.9vw,2.4rem)] font-light leading-snug"
+            >
               {t('home_quote')}
             </blockquote>
-            <cite className="font-mono text-[11px] text-paper/40 uppercase tracking-[0.16em] not-italic">{t('home_quote_source')}</cite>
-          </FadeInSection>
+            <cite data-fade="10" className="mt-10 block text-sm not-italic text-paper/45">
+              {t('home_quote_source')}
+            </cite>
+          </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

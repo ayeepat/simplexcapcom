@@ -1,105 +1,183 @@
-import React from 'react';
-import FadeInSection from '@/components/shared/FadeInSection';
-import TiltCard from '@/components/shared/TiltCard';
-import Shape3D from '@/components/shared/Shape3D';
+import React, { useEffect, useRef, useState } from 'react';
+import { gsap, ScrollTrigger, useGSAP } from '@/motion/gsap';
+import { usePageIntro } from '@/motion/stage';
+import { motionEnabled } from '@/motion/env';
+import PageHero from '@/components/shared/PageHero';
 import SectionHeader from '@/components/shared/SectionHeader';
 import { useLanguage } from '@/lib/LanguageContext';
 
+// Logos: transparent PNGs cut from the brand artwork, trimmed to the mark.
 const portfolioCompaniesData = [
-  { name: 'VK (Mail.ru Group)', logo: '/images/logos/vk.svg', categoryKey: 'portfolio_cat_social', detailKey: 'portfolio_detail_vk', shape: 'hub' },
-  { name: 'OCSiAl', logo: '/images/logos/ocsial.svg', categoryKey: 'portfolio_cat_nano', detailKey: 'portfolio_detail_ocsia', shape: 'nanotube' },
-  { name: 'EPAM Systems', logo: '/images/logos/epam.png', categoryKey: 'portfolio_cat_it', detailKey: 'portfolio_detail_epam', shape: 'chip' },
-  { name: 'Softline', logo: '/images/logos/softline.svg', categoryKey: 'portfolio_cat_dist', detailKey: 'portfolio_detail_softline', shape: 'cubeStack' },
-  { name: 'DataArt', logo: '/images/logos/dataart.png', categoryKey: 'portfolio_cat_it', detailKey: 'portfolio_detail_dataart', shape: 'icosa' },
-  { name: 'Gett', logo: '/images/logos/gett.png', categoryKey: 'portfolio_cat_mobility', detailKey: 'portfolio_detail_gett', shape: 'wheel' },
-  { name: 'MTS', logo: '/images/logos/mts.svg', categoryKey: 'portfolio_cat_telecom', detailKey: 'portfolio_detail_mts', shape: 'antenna' },
-  { name: 'NMG (National Media Group)', logo: '/images/logos/nmg.svg', categoryKey: 'portfolio_cat_media', detailKey: 'portfolio_detail_nmg', shape: 'signal' },
+  { name: 'VK (Mail.ru Group)', logo: '/images/logos/vk.png', categoryKey: 'portfolio_cat_social', detailKey: 'portfolio_detail_vk' },
+  { name: 'OCSiAl', logo: '/images/logos/ocsial.png', categoryKey: 'portfolio_cat_nano', detailKey: 'portfolio_detail_ocsia' },
+  { name: 'EPAM Systems', logo: '/images/logos/epam.png', categoryKey: 'portfolio_cat_it', detailKey: 'portfolio_detail_epam' },
+  { name: 'Softline', logo: '/images/logos/softline.png', categoryKey: 'portfolio_cat_dist', detailKey: 'portfolio_detail_softline' },
+  { name: 'DataArt', logo: '/images/logos/dataart.png', categoryKey: 'portfolio_cat_it', detailKey: 'portfolio_detail_dataart' },
+  { name: 'Gett', logo: '/images/logos/gett.png', categoryKey: 'portfolio_cat_mobility', detailKey: 'portfolio_detail_gett' },
+  { name: 'MTS', logo: '/images/logos/mts.png', categoryKey: 'portfolio_cat_telecom', detailKey: 'portfolio_detail_mts' },
+  { name: 'NMG (National Media Group)', logo: '/images/logos/nmg.png', categoryKey: 'portfolio_cat_media', detailKey: 'portfolio_detail_nmg' },
 ];
 
 const keyPatternsData = [
-  { titleKey: 'portfolio_pattern1_title', descKey: 'portfolio_pattern1_desc', shape: 'globe' },
-  { titleKey: 'portfolio_pattern2_title', descKey: 'portfolio_pattern2_desc', shape: 'atom' },
-  { titleKey: 'portfolio_pattern3_title', descKey: 'portfolio_pattern3_desc', shape: 'stella' },
+  { titleKey: 'portfolio_pattern1_title', descKey: 'portfolio_pattern1_desc' },
+  { titleKey: 'portfolio_pattern2_title', descKey: 'portfolio_pattern2_desc' },
+  { titleKey: 'portfolio_pattern3_title', descKey: 'portfolio_pattern3_desc' },
 ];
+
+/**
+ * The portfolio as a directory: logo and name down the left; on desktop a
+ * sticky card follows whichever company you're on — by hover, keyboard
+ * focus, or simply by scrolling it to the middle of the screen.
+ */
+function Directory({ companies }) {
+  const root = useRef(null);
+  const card = useRef(null);
+  const [active, setActive] = useState(0);
+  const shown = useRef(0);
+  const { ready } = usePageIntro();
+
+  useGSAP(
+    () => {
+      if (!ready) return;
+      gsap.utils.toArray('[data-company]').forEach((row, i) => {
+        ScrollTrigger.create({
+          trigger: row,
+          start: 'top 55%',
+          end: 'bottom 55%',
+          onToggle: (self) => self.isActive && setActive(i),
+        });
+      });
+    },
+    { scope: root, dependencies: [ready] }
+  );
+
+  useEffect(() => {
+    if (shown.current === active || !card.current) return;
+    const forward = active > shown.current;
+    shown.current = active;
+    if (!motionEnabled()) return;
+    gsap.fromTo(
+      card.current.querySelectorAll('[data-card-part]'),
+      { y: forward ? 24 : -24, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.7, ease: 'reveal', stagger: 0.04, overwrite: 'auto' }
+    );
+  }, [active]);
+
+  const current = companies[active];
+
+  return (
+    <div ref={root} className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-10">
+      <ul className="border-t border-ink-900/10 lg:col-span-7">
+        {companies.map((company, i) => {
+          const isActive = i === active;
+          return (
+            <li key={company.name} data-company className="border-b border-ink-900/10">
+              <button
+                type="button"
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onClick={() => setActive(i)}
+                aria-pressed={isActive}
+                className="group grid w-full grid-cols-[5.5rem_1fr] items-center gap-x-6 py-6 text-left sm:grid-cols-[7rem_1fr_auto] sm:gap-x-8 lg:cursor-default"
+              >
+                <span className="flex h-10 items-center sm:h-12">
+                  <img
+                    src={company.logo}
+                    alt={`${company.name} logo`}
+                    loading="lazy"
+                    decoding="async"
+                    className={`max-h-full max-w-full object-contain transition-opacity duration-500 ${
+                      isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-90'
+                    }`}
+                  />
+                </span>
+                <span
+                  data-split
+                  className={`block font-display text-[clamp(1.5rem,2.6vw,2.4rem)] leading-tight transition-colors duration-500 ${
+                    isActive ? 'text-ink-900' : 'text-ink-900/45 group-hover:text-ink-900/80'
+                  }`}
+                >
+                  {company.name}
+                </span>
+                <span
+                  data-fade="10"
+                  className={`col-start-2 mt-2 text-sm transition-colors duration-500 sm:col-start-3 sm:mt-0 sm:text-right ${
+                    isActive ? 'text-tiffany-700' : 'text-ink-400'
+                  }`}
+                >
+                  {company.category}
+                </span>
+                <span className="col-span-2 col-start-2 mt-3 block max-w-xl leading-relaxed text-ink-500 lg:sr-only">
+                  {company.detail}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="hidden lg:col-span-5 lg:block">
+        <aside
+          ref={card}
+          aria-hidden="true"
+          data-fade
+          className="sticky top-[calc(var(--nav-h)+3rem)] bg-paper-dim p-10 shadow-[inset_0_0_0_1px_rgba(20,24,27,0.08)] xl:p-12"
+        >
+          <div className="flex aspect-[16/9] items-center justify-center bg-paper p-10 shadow-[inset_0_0_0_1px_rgba(20,24,27,0.06)]">
+            <img data-card-part src={current.logo} alt="" className="max-h-[5.5rem] max-w-[72%] object-contain" />
+          </div>
+          <h3 data-card-part className="mt-9 font-display text-display-sm text-ink-900">
+            {current.name}
+          </h3>
+          <div data-card-part className="mt-2 text-sm text-tiffany-700">
+            {current.category}
+          </div>
+          <p data-card-part className="mt-5 min-h-[5.5rem] leading-relaxed text-ink-500">
+            {current.detail}
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}
 
 export default function Portfolio() {
   const { t } = useLanguage();
-  const keyPatterns = keyPatternsData.map(p => ({ ...p, title: t(p.titleKey), description: t(p.descKey) }));
-  const portfolioCompanies = portfolioCompaniesData.map(c => ({ ...c, category: t(c.categoryKey), detail: t(c.detailKey) }));
+  const keyPatterns = keyPatternsData.map((p) => ({ title: t(p.titleKey), description: t(p.descKey) }));
+  const portfolioCompanies = portfolioCompaniesData.map((c) => ({ ...c, category: t(c.categoryKey), detail: t(c.detailKey) }));
 
   return (
-    <div>
-      {/* Hero */}
-      <section className="relative overflow-hidden min-h-hero-md flex items-center">
-        <div className="grain absolute inset-0 z-0">
-          <img src="/images/portfolio.webp" alt="Portfolio" className="w-full h-full object-cover animate-hero-zoom" fetchpriority="high" decoding="async" />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/70 to-ink-950/40" />
-        </div>
-        <div className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
-          <h1 className="animate-fade-in-up-delay-1 font-display text-4xl sm:text-5xl lg:text-6xl font-medium text-paper leading-[1.08] mb-6">{t('portfolio_title')}</h1>
-          <p className="animate-fade-in-up-delay-2 text-lg sm:text-xl text-paper/60 leading-relaxed max-w-2xl mx-auto">{t('portfolio_desc')}</p>
+    <>
+      <PageHero title={t('portfolio_title')} description={t('portfolio_desc')} image="/images/portfolio.webp" imageAlt="Portfolio" />
+
+      <section className="section-y bg-paper">
+        <div className="container-x">
+          <SectionHeader title="Companies we've backed" />
+          <Directory companies={portfolioCompanies} />
         </div>
       </section>
 
-      {/* Portfolio Grid */}
-      <section className="bg-paper py-20 sm:py-28">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeader title="Companies we've backed" shape="skyline" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-ink-900/10">
-            {portfolioCompanies.map((company, i) => (
-              <FadeInSection key={company.name} delay={i * 60} className="border-r border-b border-ink-900/10">
-                <TiltCard light="ink" className="group p-7 h-full flex flex-col hover:bg-ink-900">
-                  {/* Each company carries a figure from its own field; it turns while the card is hovered. */}
-                  <div className="tilt-lift flex items-start justify-between mb-6">
-                    {/* Logo sits on its own paper plate so brand colours read on both the light card and its dark hover state. */}
-                    <div className="flex h-14 w-[148px] items-center justify-start bg-paper px-3.5 ring-1 ring-ink-900/10 transition-[box-shadow,transform] duration-500 group-hover:-translate-y-0.5 group-hover:ring-paper/0 group-hover:shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]">
-                      <img
-                        src={company.logo}
-                        alt={`${company.name} logo`}
-                        loading="lazy"
-                        decoding="async"
-                        className="max-h-8 max-w-full object-contain grayscale opacity-75 transition-[filter,opacity] duration-500 group-hover:grayscale-0 group-hover:opacity-100"
-                      />
-                    </div>
-                    <Shape3D shape={company.shape} size={60} speed={0.6} seed={i * 0.9} tilt={0.5} hoverSpin follow={false} bob={false} className="-mr-2 -mt-2 text-ink-900/25 transition-colors duration-300 group-hover:text-tiffany" />
-                  </div>
-                  <h4 className="tilt-lift font-display text-lg text-ink-900 group-hover:text-paper mb-1.5 leading-snug transition-colors">{company.name}</h4>
-                  <div className="font-mono text-[10px] text-tiffany-700 group-hover:text-tiffany uppercase tracking-[0.14em] mb-4 transition-colors">{company.category}</div>
-                  <p className="text-sm text-ink-500 group-hover:text-paper/60 leading-relaxed transition-colors">{company.detail}</p>
-                </TiltCard>
-              </FadeInSection>
-            ))}
+      <section className="section-y border-t border-ink-900/10 bg-paper-dim">
+        <div className="container-x grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-5">
+            <h2 data-split className="font-display text-display-md font-medium text-ink-900 lg:sticky lg:top-[calc(var(--nav-h)+4rem)]">
+              What we keep seeing
+            </h2>
           </div>
+          <ul className="border-t border-ink-900/10 lg:col-span-7">
+            {keyPatterns.map((pattern) => (
+              <li key={pattern.title} className="border-b border-ink-900/10 py-10">
+                <h3 data-split className="font-display text-display-sm text-ink-900">
+                  {pattern.title}
+                </h3>
+                <p data-fade data-delay="0.12" className="mt-4 max-w-xl text-lg leading-relaxed text-ink-500">
+                  {pattern.description}
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
-
-      {/* Key Patterns */}
-      <section className="relative isolate overflow-hidden bg-paper-dim py-20 sm:py-28 border-t border-ink-900/10">
-        {/* Graphene and a prism: the materials-science end of the portfolio. */}
-        <Shape3D shape="hexgrid" size={220} speed={0.07} seed={2} tilt={0.7} className="absolute -z-10 hidden xl:block left-[2%] top-24 text-tiffany-700/40" />
-        <Shape3D shape="prism" size={130} speed={0.14} seed={0.8} className="absolute -z-10 hidden xl:block right-[3%] bottom-20 text-ink-900/20" />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeader align="center" title="What we keep seeing" />
-          <div className="border-t border-ink-900/10">
-            {keyPatterns.map((pattern, i) => (
-              <FadeInSection key={pattern.title} delay={i * 100}>
-                <div data-spin-host="" className="group relative grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-8 py-9 border-b border-ink-900/10 transition-colors duration-300 hover:border-ink-900/40">
-                  <span className="pointer-events-none absolute -right-20 top-1/2 hidden -translate-y-1/2 opacity-0 transition-[opacity,transform] duration-700 ease-out group-hover:opacity-100 group-hover:-translate-x-3 xl:block" aria-hidden="true">
-                    <Shape3D shape={pattern.shape} size={84} speed={0.5} seed={i * 1.4} hoverSpin follow={false} bob={false} className="text-tiffany-700" />
-                  </span>
-                  <div className="sm:col-span-1 font-mono text-xs text-tiffany-700 transition-transform duration-500 group-hover:translate-x-1">{String(i + 1).padStart(2, '0')}</div>
-                  <div className="sm:col-span-4">
-                    <h4 className="font-display text-xl text-ink-900 leading-snug transition-colors duration-300 group-hover:text-tiffany-700">{pattern.title}</h4>
-                  </div>
-                  <div className="sm:col-span-7">
-                    <p className="text-ink-500 leading-relaxed transition-colors duration-300 group-hover:text-ink-700">{pattern.description}</p>
-                  </div>
-                </div>
-              </FadeInSection>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
+    </>
   );
 }
