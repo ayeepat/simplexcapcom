@@ -11,8 +11,11 @@ export const SITE = {
   legal: { privacy: '/PrivacyPolicy', terms: '/TermsOfUse' },
   /** Show the EN / RU switch in the navigation. */
   langToggle: false,
-  /** The site has a /Team page (footer link, home card). */
-  teamPage: true,
+  /**
+   * Show the Team page (nav, footer, home card, /Team route). Hidden for now;
+   * its code stays in src/pages/Team.jsx — set to true to bring it back.
+   */
+  teamPage: false,
 };
 
 export const officeLabel = (lang) => `${SITE.office.city[lang] || SITE.office.city.en}, ${SITE.office.country[lang] || SITE.office.country.en}`;

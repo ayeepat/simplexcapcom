@@ -2,6 +2,7 @@ import React, { lazy } from 'react';
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { LanguageProvider } from '@/lib/LanguageContext';
+import { SITE } from '@/lib/site';
 import SmoothScroll from '@/motion/SmoothScroll';
 import TransitionProvider from '@/motion/TransitionProvider';
 import SiteLayout from '@/components/layout/SiteLayout';
@@ -33,7 +34,8 @@ export default function App() {
               <Route path="/Fund" element={<Fund />} />
               <Route path="/Strategy" element={<Strategy />} />
               <Route path="/Portfolio" element={<Portfolio />} />
-              <Route path="/Team" element={<Team />} />
+              {/* Hidden pages redirect home; the page code is kept for later. */}
+              <Route path="/Team" element={SITE.teamPage ? <Team /> : <Navigate to="/Home" replace />} />
               <Route path="/MarketInsights" element={<MarketInsights />} />
               <Route path="/ForInvestors" element={<ForInvestors />} />
               <Route path="/Contact" element={<Contact />} />

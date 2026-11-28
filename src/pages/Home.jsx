@@ -37,12 +37,10 @@ export default function Home() {
       link: '/Portfolio',
       image: '/images/portfolio.webp',
     },
-    {
-      title: t('home_card_team_title'),
-      description: t('home_card_team_desc'),
-      link: SITE.teamPage ? '/Team' : null,
-      image: '/images/team.webp',
-    },
+    // The team card follows the Team page: hidden while that page is.
+    ...(SITE.teamPage
+      ? [{ title: t('home_card_team_title'), description: t('home_card_team_desc'), link: '/Team', image: '/images/team.webp' }]
+      : []),
   ];
 
   // Hero: the photograph settles in, then drifts slower than the page while

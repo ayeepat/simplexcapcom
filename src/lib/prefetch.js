@@ -1,11 +1,13 @@
 // Warms a route's JS chunk and hero image on hover/focus/touch, before the
 // click lands — by the time the transition curtain has covered the screen,
 // the next page is usually already in memory.
+import { SITE } from './site';
+
 const routeLoaders = {
   '/Fund': () => import('@/pages/Fund'),
   '/Strategy': () => import('@/pages/Strategy'),
   '/Portfolio': () => import('@/pages/Portfolio'),
-  '/Team': () => import('@/pages/Team'),
+  ...(SITE.teamPage ? { '/Team': () => import('@/pages/Team') } : {}),
   '/MarketInsights': () => import('@/pages/MarketInsights'),
   '/ForInvestors': () => import('@/pages/ForInvestors'),
   '/Contact': () => import('@/pages/Contact'),
@@ -17,7 +19,7 @@ const heroImages = {
   '/Fund': '/images/fund.webp',
   '/Strategy': '/images/strategy.webp',
   '/Portfolio': '/images/portfolio.webp',
-  '/Team': '/images/team.webp',
+  ...(SITE.teamPage ? { '/Team': '/images/team.webp' } : {}),
   '/MarketInsights': '/images/marketinsights.webp',
   '/ForInvestors': '/images/forinvestors.webp',
   '/Contact': '/images/contact.webp',
